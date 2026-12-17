@@ -69,8 +69,10 @@ export default function HomeScreen() {
         <WaterButton label="نصف كوب" sub="١٢٥ مل" onPress={() => logWater(125)} />
         <WaterButton label="كوب" sub="٢٥٠ مل" primary onPress={() => logWater(250)} />
         <WaterButton label="كوبان" sub="٥٠٠ مل" onPress={() => logWater(500)} />
-      </View>
-
+      </View>‬‏
+<Pressable style={{backgroundColor:'#16A34A',padding:16,borderRadius:16,alignItems:'center',marginTop:16}} onPress={() => addWater(250)}>
+<Text style={{color:'#fff',fontSize:18,fontWeight:'bold'}}>اشرب ماء لسقي الشجرة 🌳</Text>
+</Pressable>
       <Pressable style={({ pressed }) => [styles.resetButton, pressed && { opacity: 0.85 }]} onPress={clearToday}>
         <RotateCcw size={18} color="#0369A1" />
         <Text style={styles.resetText}>تصفير اليوم</Text>
