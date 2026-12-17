@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "bolt-expo-nativewind",
-    "slug": "bolt-expo-nativewind",
+    "name": "tzykhm",
+    "slug": "tzykhm",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -9,6 +9,9 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true
+    },
+    "android": {
+      "package": "com.tzykhm.waterreminder"
     },
     "web": {
       "bundler": "metro",
@@ -24,6 +27,11 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "d3845859-c1d0-4aab-989b-8857f6fc057f"
+      }
     }
   }
 }
