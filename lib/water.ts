@@ -13,7 +13,7 @@ export interface AppSettings {
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  daily_goal_ml: 2000,
+  daily_goal_ml: 3000,
   reminder_minutes: 60,
   wake_time: '07:00',
   sleep_time: '23:00',
