@@ -1,3 +1,5 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
 export interface WaterLog {
   id: string;
   amount_ml: number;
@@ -22,77 +24,98 @@ export const DEFAULT_SETTINGS: AppSettings = {
 const LOGS_KEY = 'water_logs_v1';
 const SETTINGS_KEY = 'water_settings_v1';
 
-export function localDateString(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+function todayStr(): string {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 }
 
-function readLogs(): WaterLog[] {
+async function readLogs(): Promise<WaterLog[]> {
   try {
-    const raw = window.localStorage.getItem(LOGS_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? (parsed as WaterLog[]) : [];
+    const raw = await AsyncStorage.getItem(LOGS_KEY);
+    return raw ? (JSON.parse(raw) as WaterLog[]) : [];
   } catch {
     return [];
   }
 }
 
-function writeLogs(logs: WaterLog[]): void {
-  window.localStorage.setItem(LOGS_KEY, JSON.stringify(logs));
-}
-
-export async function fetchTodayLogs(): Promise<WaterLog[]> {
-  const today = localDateString(new Date());
-  return readLogs()
-    .filter((log) => log.log_date === today)
-    .sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
-}
-
-export async function fetchLastNDays(days: number): Promise<Record<string, number>> {
-  const start = new Date();
-  start.setDate(start.getDate() - (days - 1));
-  const startKey = localDateString(start);
-  const totals: Record<string, number> = {};
-  for (const log of readLogs()) {
-    if (log.log_date >= startKey) {
-      totals[log.log_date] = (totals[log.log_date] ?? 0) + log.amount_ml;
-    }
-  }
-  return totals;
-}
-
-export async function addWater(amountMl: number, id: string): Promise<void> {
-  const logs = readLogs();
-  logs.unshift({
-    id,
-    amount_ml: amountMl,
-    log_date: localDateString(new Date()),
-    created_at: new Date().toISOString(),
-  });
-  writeLogs(logs);
-}
-
-export async function deleteLog(id: string): Promise<void> {
-  writeLogs(readLogs().filter((log) => log.id !== id));
-}
-
-export async function resetToday(): Promise<void> {
-  const today = localDateString(new Date());
-  writeLogs(readLogs().filter((log) => log.log_date !== today));
-}
-
-export async function fetchSettings(): Promise<AppSettings> {
+async function writeLogs(logs: WaterLog[]): Promise<void> {
   try {
-    const raw = window.localStorage.getItem(SETTINGS_KEY);
-    const parsed = raw ? JSON.parse(raw) : {};
-    return { ...DEFAULT_SETTINGS, ...(parsed as Partial<AppSettings>) };
+    await AsyncStorage.setItem(LOGS_KEY, JSON.stringify(logs));
+  } catch {}
+}
+
+async function readSettings(): Promise<AppSettings> {
+  try {
+    const raw = await AsyncStorage.getItem(SETTINGS_KEY);
+    return raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : DEFAULT_SETTINGS;
   } catch {
     return DEFAULT_SETTINGS;
   }
 }
 
-export async function saveSettings(settings: AppSettings): Promise<void> {
-  window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+async function writeSettings(settings: AppSettings): Promise<void> {
+  try {
+    await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch {}
 }
+
+export async function fetchTodayLogs(_userId: string): Promise<WaterLog[]> {
+  const today = todayStr();
+  const logs = await readLogs();
+  return logs
+    .filter((l) => l.log_date === today)
+    .sort((a, b) => a.created_at.localeCompare(b.created_at));
+}
+
+export async function fetchLast7Days(_userId: string) {
+  const logs = await readLogs();
+  const days: { date: string; total_ml: number }[] = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    const date = `${y}-${m}-${day}`;
+    const total_ml = logs
+      .filter((l) => l.log_date === date)
+      .reduce((sum, l) => sum + l.amount_ml, 0);
+    days.push({ date, total_ml });
+  }
+  return days;
+}
+
+export async function addWaterLog(amountMl: number, _userId: string): Promise<WaterLog> {
+  const log: WaterLog = {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    amount_ml: amountMl,
+    log_date: todayStr(),
+    created_at: new Date().toISOString(),
+  };
+  const logs = await readLogs();
+  logs.push(log);
+  await writeLogs(logs);
+  return log;
+}
+
+export async function deleteWaterLog(id: string, _userId: string): Promise<void> {
+  const logs = await readLogs();
+  await writeLogs(logs.filter((l) => l.id !== id));
+}
+
+export async function fetchAppSettings(_userId: string): Promise<AppSettings> {
+  return readSettings();
+}
+
+export async function updateAppSettings(
+  partial: Partial<AppSettings>,
+  _userId: string
+): Promise<AppSettings> {
+  const current = await readSettings();
+  const merged = { ...current, ...partial };
+  await writeSettings(merged);
+  return merged;
+      }
